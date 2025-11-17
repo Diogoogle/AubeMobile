@@ -1,53 +1,91 @@
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Scanner;
+
 import Dados.Estoque;
 import Dados.RelatorioRepresentante;
 import Models.Catalogo;
 import Models.Router;
 import Models.Vinho;
 import Pessoas.Representante;
-
+import Models.Grafo;
 
 public class Main {
+    public static void permutacoes(List<String> cidades, int inicio, List<List<String>> resultado) {
+        if (inicio == cidades.size()) {
+            resultado.add(new ArrayList<>(cidades));
+            return;
+        }
+        for (int i = inicio; i < cidades.size(); i++) {
+            Collections.swap(cidades, inicio, i);
+            permutacoes(cidades, inicio + 1, resultado);
+            Collections.swap(cidades, inicio, i);
+        }
+    }
+
     public static void main(String[] args) {
-        System.out.println("Sistema de Gestão de Vinhos");
+        Grafo grafo = new Grafo();
 
-        Vinho vinho_1 = new Vinho("Cabernet Sauvignon", 2018, "Tinto", "Frutas vermelhas, especiarias", "Carnes vermelhas, queijos fortes", "imagem1.jpg", 150.00);
-        Vinho vinho_2 = new Vinho("Chardonnay", 2020, "Branco", "Frutas tropicais, baunilha", "Peixes, frutos do mar", "imagem2.jpg", 120.00);
-        Vinho vinho_3 = new Vinho("Merlot", 2019, "Tinto", "Frutas negras, chocolate", "Massas, aves", "imagem3.jpg", 130.00);
+        // Cidades
+        String[] cidades = {
+            "Urussanga", "Orleans", "Lauro Muller", "Criciuma",
+            "Cocal do Sul", "Icara", "Nova Veneza", "Forquilhinha", "Sideropolis"
+        };
+        for (String c : cidades) grafo.adicionarCidade(c);
 
-        Catalogo catalogo = new Catalogo();
-        catalogo.adicionarVinho(vinho_1);
-        catalogo.adicionarVinho(vinho_2);
-        catalogo.adicionarVinho(vinho_3);
+        // Distâncias hipotéticas
+        grafo.adicionarAresta("Urussanga", "Cocal do Sul", 8);
+        grafo.adicionarAresta("Cocal do Sul", "Criciuma", 10);
+        grafo.adicionarAresta("Criciuma", "Icara", 12);
+        grafo.adicionarAresta("Criciuma", "Forquilhinha", 7);
+        grafo.adicionarAresta("Forquilhinha", "Nova Veneza", 15);
+        grafo.adicionarAresta("Nova Veneza", "Sideropolis", 9);
+        grafo.adicionarAresta("Sideropolis", "Urussanga", 14);
+        grafo.adicionarAresta("Urussanga", "Orleans", 20);
+        grafo.adicionarAresta("Orleans", "Lauro Muller", 18);
 
-        Estoque estoque = new Estoque();
-        estoque.adicionarVinho(vinho_1, 50);
-        estoque.adicionarVinho(vinho_2, 30);
-        estoque.adicionarVinho(vinho_3, 20);
+        Scanner sc = new Scanner(System.in);
 
-        catalogo.exibeCatalogo();
-        estoque.exibirEstoque();
+        System.out.print("Cidade de partida: ");
+        String origem = sc.nextLine();
 
+        System.out.print("Quantas cidades deseja visitar hoje? ");
+        int n = Integer.parseInt(sc.nextLine());
 
-        ArrayList<String> metas = new ArrayList<>();
-        metas.add("Vender 100 vinhos no mês");
-        
-        Representante representante = new Representante(
-            "João",
-            "joao123",
-            "senha123",
-            metas,
-            0.10f);
+        List<String> entregas = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            System.out.print("Cidade #" + (i + 1) + ": ");
+            entregas.add(sc.nextLine());
+        }
 
-        RelatorioRepresentante relatorio = new RelatorioRepresentante(
-            "Relatório de Representante",
-            "O representante vendeu os vinhos como o esperado e ainda mais além, foi muito prolifico !",
-            representante);
+        // Gera todas as permutações possíveis das cidades de entrega
+        List<List<String>> permutacoes = new ArrayList<>();
+        permutacoes(entregas, 0, permutacoes);
 
-        relatorio.imprimirRelatorio();
+        int melhorDistancia = Integer.MAX_VALUE;
+        List<String> melhorRota = null;
 
-        Router router = new Router();
-        router.openRoute("Mina de Visitação \"Octávio Fontana\", R. Quintino Dal Pont, s/n - Arquimedes Naspolini, Criciúma - SC, 88810-800", "Parque Astronômico Albert Einstein E=mc², R. Aristides Bolan, 64 - Mina Brasil, Criciúma - SC, 88810-201");
+        for (List<String> rota : permutacoes) {
+            int distanciaTotal = 0;
 
+            String atual = origem;
+
+            for (String destino : rota) {
+                distanciaTotal += grafo.distanciaEntre(atual, destino);
+                atual = destino;
+            }
+
+            if (distanciaTotal < melhorDistancia) {
+                melhorDistancia = distanciaTotal;
+                melhorRota = new ArrayList<>(rota);
+            }
+        }
+
+        System.out.println("\n=== MELHOR ROTA ENCONTRADA ===");
+        System.out.print(origem);
+        for (String c : melhorRota) System.out.print(" -> " + c);
+        System.out.println("\nDistância total: " + melhorDistancia + " km");
     }
 }
